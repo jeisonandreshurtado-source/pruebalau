@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OídoAtento - Estimulador de Atención Selectiva Auditiva</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for clinical icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            overflow: hidden; /* Evitar scroll en la app de terapia */
+        }
+        /* Animación para ondas auditivas */
+        @keyframes ripple-wave {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { opacity: 0.8; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        .soundwave {
+            animation: ripple-wave 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        /* Animación de pulsación */
+        @keyframes gentle-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .pulse-active {
+            animation: gentle-pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col select-none">
+
+    <!-- Encabezado Principal -->
+    <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 flex justify-between items-center shadow-md shrink-0">
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="bg-violet-600 text-white p-2 rounded-xl shadow-lg shadow-violet-900/40">
+                <i class="fa-solid fa-ear-listen text-lg md:text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-base md:text-lg font-black tracking-tight text-white flex items-center gap-2">
+                    OídoAtento
+                    <span class="text-[10px] bg-violet-500/20 text-violet-400 font-semibold px-2 py-0.5 rounded-full border border-violet-500/30">Habilitación ACV</span>
+                </h1>
+                <p class="hidden sm:block text-[10px] text-slate-400">Atención Selectiva Sostenida Auditiva (Go/No-Go)</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button id="btn-open-config" class="bg-slate-700 hover:bg-slate-600 transition px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-600">
+                <i class="fa-solid fa-sliders text-violet-400"></i> Ajustes Clínicos
+            </button>
+            <button id="btn-open-report" class="bg-violet-600 hover:bg-violet-500 transition px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-violet-950/50">
+                <i class="fa-solid fa-square-poll-vertical"></i> Reporte
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal Adaptable (Mobile-First Layout sin scroll) -->
+    <main class="flex-1 flex flex-col md:grid md:grid-cols-4 overflow-hidden relative">
+        
+        <!-- PANEL LATERAL: Ajustes rápidos en pantalla (Colapsable/Visible según dispositivo) -->
+        <section class="hidden md:flex md:col-span-1 bg-slate-800/50 border-r border-slate-800 p-4 flex-col justify-between overflow-y-auto shrink-0">
+            <div class="space-y-4">
+                <h2 class="text-xs font-black text-slate-300 border-b border-slate-700/60 pb-1.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-doctor text-violet-500"></i> AJUSTES DE SESIÓN
+                </h2>
+                
+                <!-- Categoría Objetivo (Target) -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Categoría Objetivo (GO)</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="setTargetCategory('animales')" id="cat-animales" class="py-2 text-[11px] bg-violet-600 text-white rounded-xl font-bold flex flex-col items-center justify-center shadow-lg transition-all">
+                            <span class="text-lg">🦁</span>
+                            <span class="mt-0.5 font-semibold text-[9px] tracking-tight">Animales</span>
+                        </button>
+                        <button onclick="setTargetCategory('frutas')" id="cat-frutas" class="py-2 text-[11px] bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center hover:border-slate-600 transition-all">
+                            <span class="text-lg">🍎</span>
+                            <span class="mt-0.5 font-semibold text-[9px] tracking-tight">Frutas</span>
+                        </button>
+                        <button onclick="setTargetCategory('colores')" id="cat-colores" class="py-2 text-[11px] bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center hover:border-slate-600 transition-all">
+                            <span class="text-lg">🎨</span>
+                            <span class="mt-0.5 font-semibold text-[9px] tracking-tight">Colores</span>
+                        </button>
+                        <button onclick="setTargetCategory('objetos')" id="cat-objetos" class="py-2 text-[11px] bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center hover:border-slate-600 transition-all">
+                            <span class="text-lg">🔑</span>
+                            <span class="mt-0.5 font-semibold text-[9px] tracking-tight">Objetos</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Velocidad / Intervalo -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Velocidad del Habla</label>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700/60">
+                        <button onclick="setSpeedPreset('lento')" id="speed-lento" class="py-1.5 text-[10px] font-bold rounded-lg transition-all text-slate-400 hover:text-slate-200">
+                            Lento<br><span class="text-[8px] font-normal">4.0s</span>
+                        </button>
+                        <button onclick="setSpeedPreset('medio')" id="speed-medio" class="py-1.5 text-[10px] font-bold rounded-lg transition-all bg-violet-600 text-white shadow">
+                            Medio<br><span class="text-[8px] font-normal">2.5s</span>
+                        </button>
+                        <button onclick="setSpeedPreset('rapido')" id="speed-rapido" class="py-1.5 text-[10px] font-bold rounded-lg transition-all text-slate-400 hover:text-slate-200">
+                            Rápido<br><span class="text-[8px] font-normal">1.5s</span>
+                        </button>
+                    </div>
+                    <div class="mt-2 flex justify-between text-[10px] text-slate-400">
+                        <span>Pausa entre palabras:</span>
+                        <span id="interval-display" class="font-bold text-violet-400">2.5s</span>
+                    </div>
+                </div>
+
+                <!-- Modo Apoyo Visual -->
+                <div>
+                    <div class="flex justify-between items-center p-2.5 bg-slate-950 rounded-xl border border-slate-700/60">
+                        <div class="text-[10px]">
+                            <p class="font-bold text-white flex items-center gap-1"><i class="fa-solid fa-eye text-violet-400"></i> Apoyo Visual</p>
+                            <p class="text-[8px] text-slate-500">Muestra texto y emojis en pantalla</p>
+                        </div>
+                        <input type="checkbox" id="chk-visual-support" checked onchange="toggleVisualSupport()" class="w-4 h-4 accent-violet-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Configuración Hemiparesia -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pulsador (Lado Sano)</label>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700/60">
+                        <button onclick="setSide('left')" id="side-left" class="py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center">
+                            <i class="fa-solid fa-left-long mb-0.5"></i>Izq
+                        </button>
+                        <button onclick="setSide('split')" id="side-split" class="py-1.5 text-[9px] font-bold rounded-lg bg-violet-600 text-white shadow flex flex-col items-center">
+                            <i class="fa-solid fa-arrows-left-right mb-0.5"></i>Mitad
+                        </button>
+                        <button onclick="setSide('right')" id="side-right" class="py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center">
+                            <i class="fa-solid fa-right-long mb-0.5"></i>Der
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="border-t border-slate-700 pt-3 flex flex-col gap-2">
+                <button id="btn-start" onclick="toggleSession()" class="w-full bg-violet-600 hover:bg-violet-500 py-2.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-1.5 text-sm">
+                    <i class="fa-solid fa-circle-play"></i> Iniciar Sesión
+                </button>
+                <button onclick="resetStats()" class="w-full bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl font-medium text-slate-300 text-[10px] transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-rotate-right"></i> Resetear Marcador
+                </button>
+            </div>
+        </section>
+
+        <!-- PANEL DE JUEGO (Responsive, optimizado para móvil/tablet) -->
+        <section class="flex-1 md:col-span-3 flex flex-col p-4 gap-3 overflow-hidden">
+            
+            <!-- Barra de Estado e Indicadores de Sesión -->
+            <div class="bg-slate-800/80 backdrop-blur rounded-2xl px-4 py-2.5 border border-slate-700/60 flex flex-wrap justify-between items-center gap-2 shadow-lg shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">Escuchar categoría:</span>
+                    <span id="target-header-indicator" class="text-xs bg-violet-500/20 text-violet-300 font-black px-3 py-1 rounded-full border border-violet-500/30 uppercase tracking-wider flex items-center gap-1">
+                        🦁 Animales
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-center">
+                        <span class="block text-[8px] text-emerald-400 font-bold uppercase tracking-wider">Aciertos</span>
+                        <span id="mini-hits" class="text-base font-black text-white">0</span>
+                    </div>
+                    <div class="h-5 w-[1px] bg-slate-700"></div>
+                    <div class="text-center">
+                        <span class="block text-[8px] text-red-400 font-bold uppercase tracking-wider">Errores</span>
+                        <span id="mini-errors" class="text-base font-black text-white">0</span>
+                    </div>
+                    <div class="h-5 w-[1px] bg-slate-700"></div>
+                    <div class="text-center">
+                        <span class="block text-[8px] text-amber-400 font-bold uppercase tracking-wider">Omisiones</span>
+                        <span id="mini-omissions" class="text-base font-black text-white">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layout del Área Táctil y Estímulo (Altamente adaptable) -->
+            <div id="gameplay-area" class="flex-1 flex flex-col sm:grid sm:grid-cols-2 gap-3 min-h-0 relative">
+                
+                <!-- Área Visual de Monitoreo / Guía Auditiva -->
+                <div id="monitor-area" class="flex-1 bg-slate-950 rounded-2xl border-4 border-slate-800/80 flex flex-col items-center justify-center p-4 relative overflow-hidden transition-all duration-300">
+                    
+                    <!-- Ondas de Sonido Animadas -->
+                    <div id="wave-container" class="absolute flex items-center justify-center pointer-events-none hidden">
+                        <div class="w-16 h-16 rounded-full border-2 border-violet-500/40 soundwave absolute"></div>
+                        <div class="w-16 h-16 rounded-full border-2 border-violet-500/30 soundwave absolute" style="animation-delay: 0.6s"></div>
+                        <div class="w-16 h-16 rounded-full border-2 border-violet-500/20 soundwave absolute" style="animation-delay: 1.2s"></div>
+                    </div>
+
+                    <!-- Indicador visual central -->
+                    <div id="monitor-content" class="text-center z-10 transition-all duration-300">
+                        <div id="monitor-icon" class="w-20 h-20 bg-slate-900 border border-slate-700 rounded-full flex items-center justify-center mx-auto mb-3 text-violet-500 text-3xl pulse-active">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </div>
+                        <h3 id="monitor-title" class="text-base font-black text-slate-200">Área Auditiva</h3>
+                        <p id="monitor-desc" class="text-xs text-slate-400 mt-1 max-w-[200px] mx-auto">Pon atención y escucha la palabra hablada.</p>
+                    </div>
+
+                    <!-- Feedback Visual Rápido (Destello) -->
+                    <div id="visual-feedback" class="absolute inset-0 pointer-events-none border-0 transition-all duration-150 rounded-xl"></div>
+                </div>
+
+                <!-- Botón Gigante de Respuesta (Fácil de Tocar para Hemiparesia) -->
+                <div id="bell-area" class="flex-1 flex flex-col">
+                    <button id="btn-bell" onclick="handleBellPress()" class="flex-1 bg-gradient-to-br from-violet-500 to-violet-700 hover:from-violet-400 hover:to-violet-600 active:from-violet-700 active:to-violet-900 rounded-2xl border-4 border-violet-400 shadow-xl flex flex-col items-center justify-center gap-3 relative transition-all duration-100 p-4 shrink-0">
+                        
+                        <div class="w-20 h-20 md:w-28 md:h-28 bg-white/10 rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-bell text-4xl md:text-5xl text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.3)]"></i>
+                        </div>
+
+                        <div class="text-center">
+                            <span class="block text-xl md:text-2xl font-black text-white uppercase tracking-wider drop-shadow-md">TOCAR</span>
+                            <span class="inline-block mt-1 bg-slate-950/40 px-2 py-0.5 rounded-full text-[9px] font-bold text-violet-200 tracking-wide uppercase border border-white/10">
+                                <i class="fa-solid fa-keyboard"></i> Barra Espaciadora
+                            </span>
+                        </div>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Botones Rápidos Exclusivos de Móviles (Se ocultan en PC/Tablets) -->
+            <div class="grid grid-cols-2 gap-2 md:hidden shrink-0">
+                <button id="btn-mobile-start" onclick="toggleSession()" class="bg-violet-600 hover:bg-violet-500 py-2.5 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-circle-play"></i> Iniciar Sesión
+                </button>
+                <button onclick="showReport()" class="bg-slate-800 hover:bg-slate-700 py-2.5 rounded-xl border border-slate-700 font-bold text-xs text-slate-300 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-square-poll-vertical"></i> Ver Reporte
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: REPORTES CLÍNICOS DE SESIÓN -->
+    <div id="modal-report" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <!-- Header Modal -->
+            <div class="bg-slate-900/50 px-4 py-3 border-b border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-square-poll-vertical text-violet-500 text-lg"></i>
+                    <h3 class="text-sm font-bold text-white">Reporte Terapéutico - OídoAtento</h3>
+                </div>
+                <button onclick="closeModal('modal-report')" class="text-slate-400 hover:text-white transition bg-slate-800 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <!-- Contenido Modal -->
+            <div class="p-4 overflow-y-auto max-h-[60vh] space-y-4">
+                
+                <!-- Diagnóstico Rápido -->
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/60 text-center">
+                        <div class="text-lg font-black text-emerald-400" id="rep-hits">0</div>
+                        <div class="text-[8px] font-semibold text-slate-400 uppercase">Aciertos</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/60 text-center">
+                        <div class="text-lg font-black text-red-400" id="rep-falses">0</div>
+                        <div class="text-[8px] font-semibold text-slate-400 uppercase">Alertas F.</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/60 text-center">
+                        <div class="text-lg font-black text-amber-400" id="rep-omissions">0</div>
+                        <div class="text-[8px] font-semibold text-slate-400 uppercase">Omisiones</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/60 text-center">
+                        <div class="text-lg font-black text-sky-400" id="rep-reaction">0 ms</div>
+                        <div class="text-[8px] font-semibold text-slate-400 uppercase">T. Reacción</div>
+                    </div>
+                </div>
+
+                <!-- Detalles y Porcentaje -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-900/40 p-3 rounded-xl border border-slate-700/60 flex flex-col justify-center items-center">
+                        <h4 class="text-[9px] font-bold text-slate-400 mb-1 uppercase tracking-wide">Precisión Auditiva</h4>
+                        <div class="relative flex items-center justify-center w-20 h-20">
+                            <!-- SVG Progress Ring -->
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="40" cy="40" r="34" stroke="#1e293b" stroke-width="6" fill="transparent" />
+                                <circle cx="40" cy="40" r="34" stroke="#8b5cf6" stroke-width="6" stroke-dasharray="213.63" stroke-dashoffset="213.63" id="rep-progress-ring" stroke-linecap="round" fill="transparent" class="transition-all duration-1000" />
+                            </svg>
+                            <span class="absolute text-sm font-black text-white" id="rep-percentage">0%</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/40 p-3 rounded-xl border border-slate-700/60 flex flex-col justify-center space-y-1 text-[10px]">
+                        <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-800 pb-1">Métricas de Alerta</h4>
+                        <div class="flex justify-between">
+                            <span>Total Palabras:</span>
+                            <span class="font-bold text-white" id="rep-total-stimuli">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Inhibiciones de Error:</span>
+                            <span class="font-bold text-white" id="rep-correct-negatives">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Categoría Objetivo:</span>
+                            <span class="font-bold text-violet-400 uppercase" id="rep-target-category">Ninguna</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Apoyo Visual:</span>
+                            <span class="font-bold text-white" id="rep-visual-state">Sí</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Anotaciones del especialista -->
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase tracking-wide mb-1">Anotaciones del Especialista (Fonoaudiología / Neuropsicología)</label>
+                    <textarea id="rep-notes" rows="2" placeholder="Fácil fatiga auditiva, perseverancia al responder, dificultades con ruidos ambientales..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"></textarea>
+                </div>
+
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="bg-slate-900/50 px-4 py-3 border-t border-slate-700 flex flex-wrap justify-between gap-2">
+                <button onclick="closeModal('modal-report')" class="bg-slate-700 hover:bg-slate-600 transition px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200">
+                    Cerrar
+                </button>
+                <div class="flex gap-1.5">
+                    <button onclick="copyClinicalReport()" class="bg-slate-700 hover:bg-slate-600 transition px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 flex items-center gap-1">
+                        <i class="fa-solid fa-copy text-slate-400"></i> Copiar
+                    </button>
+                    <button onclick="downloadClinicalReport()" class="bg-violet-600 hover:bg-violet-500 transition px-3 py-1.5 rounded-lg text-xs font-bold text-white flex items-center gap-1">
+                        <i class="fa-solid fa-file-arrow-down"></i> Descargar TXT
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONFIGURACIÓN CLINICA AVANZADA (Mobile/Tablet friendly) -->
+    <div id="modal-config" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <!-- Header Modal -->
+            <div class="bg-slate-900/50 px-4 py-3 border-b border-slate-700 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-violet-500 text-lg"></i>
+                    <h3 class="text-sm font-bold text-white">Configuración del Sistema</h3>
+                </div>
+                <button onclick="closeModal('modal-config')" class="text-slate-400 hover:text-white transition bg-slate-800 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <!-- Contenido Modal -->
+            <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
+                
+                <!-- Ajustes de Categoría en móvil (Ya que el lateral se oculta en celular) -->
+                <div class="md:hidden">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Categoría Objetivo (Móvil)</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="setTargetCategory('animales')" id="cat-animales-m" class="py-2 bg-violet-600 text-white rounded-xl font-bold flex flex-col items-center justify-center text-xs">
+                            <span>🦁 Animales</span>
+                        </button>
+                        <button onclick="setTargetCategory('frutas')" id="cat-frutas-m" class="py-2 bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center text-xs">
+                            <span>🍎 Frutas</span>
+                        </button>
+                        <button onclick="setTargetCategory('colores')" id="cat-colores-m" class="py-2 bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center text-xs">
+                            <span>🎨 Colores</span>
+                        </button>
+                        <button onclick="setTargetCategory('objetos')" id="cat-objetos-m" class="py-2 bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center text-xs">
+                            <span>🔑 Objetos</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ajustes de la Voz Artificial -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">Parámetros del Sintetizador de Voz</label>
+                    <div class="bg-slate-900 p-3 rounded-xl border border-slate-700/60 space-y-3">
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                <span>Tono de Voz:</span>
+                                <span id="tone-display" class="font-bold text-violet-400">1.0</span>
+                            </div>
+                            <input type="range" id="slider-pitch" min="0.5" max="1.5" step="0.1" value="1.0" class="w-full accent-violet-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                            <span class="text-[8px] text-slate-500 block mt-0.5">*Tonos más bajos (graves) ayudan a adultos mayores con presbiacusia.</span>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                <span>Tasa del Habla (Speech Rate):</span>
+                                <span id="rate-display" class="font-bold text-violet-400">0.9</span>
+                            </div>
+                            <input type="range" id="slider-rate" min="0.5" max="1.5" step="0.1" value="0.9" class="w-full accent-violet-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Configuración Hemiparesia (Mobile) -->
+                <div class="md:hidden">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Ubicación del Pulsador</label>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700/60">
+                        <button onclick="setSide('left')" id="side-left-m" class="py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center">
+                            Izq
+                        </button>
+                        <button onclick="setSide('split')" id="side-split-m" class="py-1.5 text-[9px] font-bold rounded-lg bg-violet-600 text-white shadow flex flex-col items-center">
+                            Mitad
+                        </button>
+                        <button onclick="setSide('right')" id="side-right-m" class="py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center">
+                            Der
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Frecuencia de Aparición del Objetivo -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wide">Frecuencia del Objetivo (GO)</label>
+                        <span id="prob-display" class="text-[10px] text-violet-400 font-bold">40% del tiempo</span>
+                    </div>
+                    <p class="text-[9px] text-slate-500 mb-1.5">Una menor probabilidad requiere un mayor esfuerzo de atención y control de impulsos.</p>
+                    <input type="range" id="slider-target-prob" min="10" max="90" step="10" value="40" class="w-full accent-violet-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Tono de feedback -->
+                <div>
+                    <div class="flex items-center justify-between p-2 bg-slate-900 rounded-xl border border-slate-700/60">
+                        <span class="text-[10px] font-bold text-white">Chime de Campana Metálico</span>
+                        <input type="checkbox" id="chk-sound-bell" checked class="w-4 h-4 accent-violet-600">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="bg-slate-900/50 px-4 py-3 border-t border-slate-700 flex justify-end">
+                <button onclick="closeModal('modal-config')" class="bg-violet-600 hover:bg-violet-500 transition px-5 py-1.5 rounded-lg text-xs font-bold text-white">
+                    Aplicar y Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensaje Toast Personalizado para Feedback clínico inmediato -->
+    <div id="toast-message" class="fixed bottom-4 right-4 left-4 sm:left-auto bg-slate-800 border-2 border-slate-700 px-4 py-2.5 rounded-xl flex items-center gap-3 shadow-2xl transition-all duration-300 translate-y-24 opacity-0 z-50">
+        <span id="toast-icon" class="text-lg">🔊</span>
+        <div>
+            <h4 id="toast-title" class="text-[10px] font-black text-white uppercase tracking-wider">Aviso</h4>
+            <p id="toast-desc" class="text-[9px] text-slate-400"></p>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT DEL JUEGO AUDITIVO -->
+    <script>
+        // --- BASE DE DATOS DE ESTÍMULOS CLASIFICADOS ---
+        const STIMULI = {
+            animales: [
+                { word: 'Perro', emoji: '🐶' },
+                { word: 'Gato', emoji: '🐱' },
+                { word: 'Vaca', emoji: '🐮' },
+                { word: 'León', emoji: '🦁' },
+                { word: 'Pájaro', emoji: '🐦' },
+                { word: 'Elefante', emoji: '🐘' },
+                { word: 'Oveja', emoji: '🐑' },
+                { word: 'Caballo', emoji: '🐴' }
+            ],
+            frutas: [
+                { word: 'Manzana', emoji: '🍎' },
+                { word: 'Plátano', emoji: '🍌' },
+                { word: 'Fresa', emoji: '🍓' },
+                { word: 'Naranja', emoji: '🍊' },
+                { word: 'Limón', emoji: '🍋' },
+                { word: 'Uva', emoji: '🍇' },
+                { word: 'Pera', emoji: '🍐' },
+                { word: 'Cereza', emoji: '🍒' }
+            ],
+            colores: [
+                { word: 'Rojo', emoji: '🔴' },
+                { word: 'Azul', emoji: '🔵' },
+                { word: 'Verde', emoji: '🟢' },
+                { word: 'Amarillo', emoji: '🟡' },
+                { word: 'Rosa', emoji: '🌸' },
+                { word: 'Blanco', emoji: '⚪' },
+                { word: 'Negro', emoji: '⚫' },
+                { word: 'Naranja', emoji: '🟠' }
+            ],
+            objetos: [
+                { word: 'Silla', emoji: '🪑' },
+                { word: 'Mesa', emoji: '🪵' },
+                { word: 'Cama', emoji: '🛏️' },
+                { word: 'Reloj', emoji: '⏰' },
+                { word: 'Llave', emoji: '🔑' },
+                { word: 'Vaso', emoji: '🥛' },
+                { word: 'Lápiz', emoji: '✏️' },
+                { word: 'Libro', emoji: '📖' }
+            ]
+        };
+
+        // --- ESTADO GLOBAL ---
+        let config = {
+            targetCategory: 'animales', // 'animales', 'frutas', 'colores', 'objetos'
+            intervalMs: 2500,
+            bellSide: 'split',
+            targetProbability: 0.4,
+            visualSupport: true,
+            voiceSettings: {
+                pitch: 1.0,
+                rate: 0.9,
+                lang: 'es-ES'
+            },
+            sounds: {
+                bell: true,
+                error: true
+            }
+        };
+
+        let sessionState = {
+            isRunning: false,
+            intervalId: null,
+            currentWord: null, // Objeto { word, emoji, isTarget }
+            hasRespondedThisCycle: false,
+            
+            // Métricas
+            hits: 0,
+            falses: 0,
+            omissions: 0,
+            correctNegatives: 0,
+            totalStimuliShown: 0,
+
+            // Tiempos de reacción
+            stimulusShowTime: null,
+            reactionTimes: []
+        };
+
+        // --- SINTETIZADOR WEB AUDIO API (Tonos de feedback) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playFeedbackTone(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            try {
+                if (type === 'bell' && config.sounds.bell) {
+                    // Tono tipo campana de metal (Frecuencias altas combinadas)
+                    const now = audioCtx.currentTime;
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(880, now); // A5
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(1200, now);
+
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + 1.0);
+                    osc2.stop(now + 1.0);
+                } else if (type === 'error') {
+                    // Sonido sordo de baja frecuencia
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(110, now); // Hz
+
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'success') {
+                    // Acorde armonioso sutil
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            } catch (err) {
+                console.error("No se pudo iniciar el tono sintetizado:", err);
+            }
+        }
+
+        // --- SINTETIZADOR DE VOZ (TTS) ---
+        function speakWord(word) {
+            if (!('speechSynthesis' in window)) {
+                console.warn("La síntesis de voz no está soportada en este navegador.");
+                return;
+            }
+
+            // Cancelar cualquier lectura activa
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = config.voiceSettings.lang;
+            utterance.pitch = config.voiceSettings.pitch;
+            utterance.rate = config.voiceSettings.rate;
+
+            // Encontrar voz en español disponible de ser posible
+            const voices = window.speechSynthesis.getVoices();
+            const esVoice = voices.find(v => v.lang.startsWith('es'));
+            if (esVoice) {
+                utterance.voice = esVoice;
+            }
+
+            // Iniciar medición del tiempo de reacción desde que empieza el habla
+            utterance.onstart = function() {
+                sessionState.stimulusShowTime = performance.now();
+                // Activar animación visual de ondas sonoras
+                document.getElementById('wave-container').classList.remove('hidden');
+            };
+
+            utterance.onend = function() {
+                // Quitar ondas sonoras al finalizar de hablar
+                document.getElementById('wave-container').classList.add('hidden');
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- CONFIGURACIÓN DE PARÁMETROS CLÍNICOS ---
+
+        function setTargetCategory(category) {
+            config.targetCategory = category;
+
+            // Nombres en español elegantes
+            const names = {
+                animales: '🦁 Animales',
+                frutas: '🍎 Frutas',
+                colores: '🎨 Colores',
+                objetos: '🔑 Objetos'
+            };
+
+            // Cambiar UI indicador principal
+            document.getElementById('target-header-indicator').innerHTML = names[category];
+            
+            // Limpiar estilos anteriores (Panel de escritorio)
+            const categories = ['animales', 'frutas', 'colores', 'objetos'];
+            categories.forEach(cat => {
+                const btn = document.getElementById(`cat-${cat}`);
+                if (btn) {
+                    btn.className = "py-2 text-[11px] bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center hover:border-slate-600 transition-all";
+                }
+                const btnM = document.getElementById(`cat-${cat}-m`);
+                if (btnM) {
+                    btnM.className = "py-2 bg-slate-900 border border-slate-700 text-slate-400 rounded-xl font-bold flex flex-col items-center justify-center text-xs";
+                }
+            });
+
+            // Activar botón seleccionado
+            const activeBtn = document.getElementById(`cat-${category}`);
+            if (activeBtn) {
+                activeBtn.className = "py-2 text-[11px] bg-violet-600 text-white rounded-xl font-bold flex flex-col items-center justify-center shadow-lg transition-all";
+            }
+            const activeBtnM = document.getElementById(`cat-${category}-m`);
+            if (activeBtnM) {
+                activeBtnM.className = "py-2 bg-violet-600 text-white rounded-xl font-bold flex flex-col items-center justify-center text-xs";
+            }
+
+            showToast("🎯 Nueva Categoría", `El paciente debe reaccionar cuando escuche: ${names[category]}`);
+        }
+
+        function setSpeedPreset(speed) {
+            let val = 2.5;
+            if (speed === 'lento') val = 4.0;
+            if (speed === 'medio') val = 2.5;
+            if (speed === 'rapido') val = 1.5;
+
+            config.intervalMs = Math.round(val * 1000);
+            document.getElementById('interval-display').innerText = `${val}s`;
+
+            // Estilos del preset de velocidad
+            document.getElementById('speed-lento').className = "py-1.5 text-[10px] font-bold rounded-lg transition-all text-slate-400 hover:text-slate-200";
+            document.getElementById('speed-medio').className = "py-1.5 text-[10px] font-bold rounded-lg transition-all text-slate-400 hover:text-slate-200";
+            document.getElementById('speed-rapido').className = "py-1.5 text-[10px] font-bold rounded-lg transition-all text-slate-400 hover:text-slate-200";
+
+            document.getElementById(`speed-${speed}`).className = "py-1.5 text-[10px] font-bold rounded-lg transition-all bg-violet-600 text-white shadow";
+
+            if (sessionState.isRunning) {
+                stopStimuliLoop();
+                startStimuliLoop();
+            }
+        }
+
+        // Distribución física del botón (Soporte Hemiparesia)
+        function setSide(side) {
+            config.bellSide = side;
+
+            const gameplayArea = document.getElementById('gameplay-area');
+            const monitorArea = document.getElementById('monitor-area');
+            const bellArea = document.getElementById('bell-area');
+
+            // Resetear clases responsive
+            gameplayArea.className = "flex-1 flex flex-col sm:grid sm:grid-cols-2 gap-3 min-h-0 relative";
+            monitorArea.className = "flex-1 bg-slate-950 rounded-2xl border-4 border-slate-800/80 flex flex-col items-center justify-center p-4 relative overflow-hidden transition-all duration-300";
+            bellArea.className = "flex-1 flex flex-col";
+
+            if (side === 'left') {
+                gameplayArea.insertBefore(bellArea, monitorArea);
+            } else if (side === 'right') {
+                gameplayArea.insertBefore(monitorArea, bellArea);
+            } else if (side === 'split') {
+                // Posicionamiento normal
+                gameplayArea.insertBefore(monitorArea, bellArea);
+            }
+
+            // Cambiar estilos activos en el panel (Desktop)
+            ['left', 'split', 'right'].forEach(s => {
+                const btn = document.getElementById(`side-${s}`);
+                if (btn) btn.className = "py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center";
+                const btnM = document.getElementById(`side-${s}-m`);
+                if (btnM) btnM.className = "py-1.5 text-[9px] font-bold rounded-lg text-slate-400 flex flex-col items-center";
+            });
+
+            document.getElementById(`side-${side}`).className = "py-1.5 text-[9px] font-bold rounded-lg bg-violet-600 text-white shadow flex flex-col items-center";
+            const mobileBtn = document.getElementById(`side-${side}-m`);
+            if (mobileBtn) mobileBtn.className = "py-1.5 text-[9px] font-bold rounded-lg bg-violet-600 text-white shadow flex flex-col items-center";
+
+            showToast("🙌 Distribución de Teclas", `El pulsador se colocó para un mejor acceso de la mano: ${side === 'left' ? 'Izquierda' : side === 'right' ? 'Derecha' : 'Mitad de Pantalla'}`);
+        }
+
+        function toggleVisualSupport() {
+            config.visualSupport = document.getElementById('chk-visual-support').checked;
+            
+            if (!config.visualSupport) {
+                // Esconder visualización inmediatamente si está corriendo
+                document.getElementById('monitor-title').innerText = "Área Auditiva";
+                document.getElementById('monitor-desc').innerText = "Presta atención, escucha el estímulo.";
+                document.getElementById('monitor-icon').innerHTML = '<i class="fa-solid fa-ear-listen animate-pulse"></i>';
+            }
+        }
+
+        // --- MOTOR DE SESIÓN (LOOP DE ESTÍMULOS) ---
+
+        function toggleSession() {
+            if (sessionState.isRunning) {
+                stopSession();
+            } else {
+                startSession();
+            }
+        }
+
+        function startSession() {
+            // Garantizar que la API de voz funcione requiriendo un toque inicial del terapeuta/paciente
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            sessionState.isRunning = true;
+            
+            // Actualizar botones en ambas barras
+            document.getElementById('btn-start').innerHTML = `<i class="fa-solid fa-pause"></i> Pausar Sesión`;
+            document.getElementById('btn-start').className = "w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-1.5 text-sm";
+            
+            const mobBtn = document.getElementById('btn-mobile-start');
+            if (mobBtn) {
+                mobBtn.innerHTML = `<i class="fa-solid fa-pause"></i> Pausar`;
+                mobBtn.className = "bg-amber-600 hover:bg-amber-500 py-2.5 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-1.5";
+            }
+
+            startStimuliLoop();
+            showToast("🚀 Sesión de Voz Iniciada", "Instruye al paciente a tocar el pulsador solo cuando escuche la categoría configurada.");
+        }
+
+        function stopSession() {
+            sessionState.isRunning = false;
+            
+            // Restaurar botones
+            document.getElementById('btn-start').innerHTML = `<i class="fa-solid fa-circle-play"></i> Continuar`;
+            document.getElementById('btn-start').className = "w-full bg-violet-600 hover:bg-violet-500 py-2.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-1.5 text-sm";
+            
+            const mobBtn = document.getElementById('btn-mobile-start');
+            if (mobBtn) {
+                mobBtn.innerHTML = `<i class="fa-solid fa-circle-play"></i> Continuar`;
+                mobBtn.className = "bg-violet-600 hover:bg-violet-500 py-2.5 rounded-xl font-bold text-xs text-white flex items-center justify-center gap-1.5";
+            }
+
+            stopStimuliLoop();
+            
+            // Limpiar estado visual
+            document.getElementById('monitor-icon').innerHTML = '<i class="fa-solid fa-circle-pause text-slate-500"></i>';
+            document.getElementById('monitor-title').innerText = "Sesión Pausada";
+            document.getElementById('monitor-desc').innerText = "Presiona Continuar para seguir.";
+        }
+
+        function startStimuliLoop() {
+            generateNextStimulus();
+
+            sessionState.intervalId = setInterval(() => {
+                evaluateCycleOmision();
+                generateNextStimulus();
+            }, config.intervalMs);
+        }
+
+        function stopStimuliLoop() {
+            if (sessionState.intervalId) {
+                clearInterval(sessionState.intervalId);
+                sessionState.intervalId = null;
+            }
+        }
+
+        // Evaluar si se omitió responder al objetivo del ciclo anterior
+        function evaluateCycleOmision() {
+            if (sessionState.currentWord && sessionState.currentWord.isTarget && !sessionState.hasRespondedThisCycle) {
+                sessionState.omissions++;
+                flashVisualFeedback('omission');
+                updateStatsUI();
+            } else if (sessionState.currentWord && !sessionState.currentWord.isTarget && !sessionState.hasRespondedThisCycle) {
+                // Inhibió la respuesta correctamente
+                sessionState.correctNegatives++;
+            }
+        }
+
+        // Generar palabra y reproducirla
+        function generateNextStimulus() {
+            sessionState.hasRespondedThisCycle = false;
+            sessionState.totalStimuliShown++;
+
+            const isTarget = Math.random() < config.targetProbability;
+            let chosenItem = null;
+
+            if (isTarget) {
+                // Escoger de la categoría objetivo
+                const targetList = STIMULI[config.targetCategory];
+                chosenItem = targetList[Math.floor(Math.random() * targetList.length)];
+            } else {
+                // Escoger de cualquier OTRA categoría como distractor
+                const otherCategories = Object.keys(STIMULI).filter(cat => cat !== config.targetCategory);
+                const randomCat = otherCategories[Math.floor(Math.random() * otherCategories.length)];
+                const distractorList = STIMULI[randomCat];
+                chosenItem = distractorList[Math.floor(Math.random() * distractorList.length)];
+            }
+
+            sessionState.currentWord = {
+                word: chosenItem.word,
+                emoji: chosenItem.emoji,
+                isTarget: isTarget
+            };
+
+            // Apoyo visual o Auditivo Puro
+            const monitorTitle = document.getElementById('monitor-title');
+            const monitorDesc = document.getElementById('monitor-desc');
+            const monitorIcon = document.getElementById('monitor-icon');
+
+            if (config.visualSupport) {
+                monitorIcon.innerHTML = `<span class="text-4xl select-none">${chosenItem.emoji}</span>`;
+                monitorTitle.innerText = chosenItem.word;
+                monitorDesc.innerText = isTarget ? "¡OBJETIVO! (TOCAR)" : "DISTRACTOR (QUIETO)";
+                monitorDesc.className = isTarget ? "text-xs text-emerald-400 font-bold mt-1" : "text-xs text-slate-500 font-semibold mt-1";
+            } else {
+                monitorIcon.innerHTML = '<i class="fa-solid fa-volume-high text-violet-500 text-3xl animate-pulse"></i>';
+                monitorTitle.innerText = "ESCUCHANDO...";
+                monitorDesc.innerText = "Confía solo en tus oídos.";
+                monitorDesc.className = "text-xs text-slate-400 mt-1";
+            }
+
+            // Activar Síntesis de voz
+            speakWord(chosenItem.word);
+        }
+
+        // --- MANEJO DE RESPUESTA (TOCAR LA CAMPANA) ---
+
+        function handleBellPress() {
+            if (!sessionState.isRunning) {
+                startSession();
+                return;
+            }
+
+            if (sessionState.hasRespondedThisCycle) return;
+            sessionState.hasRespondedThisCycle = true;
+
+            const reactionTime = performance.now() - sessionState.stimulusShowTime;
+
+            if (sessionState.currentWord) {
+                if (sessionState.currentWord.isTarget) {
+                    // ¡Acierto!
+                    sessionState.hits++;
+                    sessionState.reactionTimes.push(reactionTime);
+                    playFeedbackTone('bell');
+                    playFeedbackTone('success');
+                    flashVisualFeedback('hit');
+                } else {
+                    // ¡Error / Falsa Alarma!
+                    sessionState.falses++;
+                    playFeedbackTone('error');
+                    flashVisualFeedback('error');
+                }
+            }
+
+            updateStatsUI();
+        }
+
+        // Destello rápido en los bordes para indicar la corrección táctil
+        function flashVisualFeedback(type) {
+            const feedback = document.getElementById('visual-feedback');
+            feedback.className = "absolute inset-0 pointer-events-none transition-all duration-150 border-8 rounded-xl z-20";
+            
+            if (type === 'hit') {
+                feedback.classList.add('border-emerald-500', 'bg-emerald-500/10');
+            } else if (type === 'error') {
+                feedback.classList.add('border-red-500', 'bg-red-500/10');
+            } else if (type === 'omission') {
+                feedback.classList.add('border-amber-500', 'bg-amber-500/10');
+            }
+
+            setTimeout(() => {
+                feedback.className = "absolute inset-0 pointer-events-none transition-all duration-300 border-0 bg-transparent rounded-xl z-20";
+            }, 300);
+        }
+
+        // Atajo teclado para conmutadores externos / botones
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                handleBellPress();
+            }
+        });
+
+        // --- MANEJO DE REPORTES Y METRICAS ---
+
+        function updateStatsUI() {
+            document.getElementById('mini-hits').innerText = sessionState.hits;
+            document.getElementById('mini-errors').innerText = sessionState.falses;
+            document.getElementById('mini-omissions').innerText = sessionState.omissions;
+        }
+
+        function resetStats() {
+            sessionState.hits = 0;
+            sessionState.falses = 0;
+            sessionState.omissions = 0;
+            sessionState.correctNegatives = 0;
+            sessionState.totalStimuliShown = 0;
+            sessionState.reactionTimes = [];
+
+            updateStatsUI();
+            showToast("🔄 Marcadores Limpios", "Las estadísticas de esta sesión se han reiniciado.");
+        }
+
+        function buildClinicalReportData() {
+            const avgReaction = sessionState.reactionTimes.length > 0
+                ? Math.round(sessionState.reactionTimes.reduce((a,b) => a+b, 0) / sessionState.reactionTimes.length)
+                : 0;
+
+            const totalTargets = sessionState.hits + sessionState.omissions;
+            const accuracy = totalTargets > 0 ? Math.round((sessionState.hits / totalTargets) * 100) : 0;
+
+            return {
+                hits: sessionState.hits,
+                falses: sessionState.falses,
+                omissions: sessionState.omissions,
+                correctNegatives: sessionState.correctNegatives,
+                total: sessionState.totalStimuliShown,
+                avgReaction,
+                accuracy,
+                category: config.targetCategory,
+                speed: (config.intervalMs / 1000).toFixed(1) + "s",
+                visual: config.visualSupport ? "ACTIVADO" : "DESACTIVADO (Auditivo Puro)",
+                notes: document.getElementById('rep-notes').value || "Sin observaciones adicionales."
+            };
+        }
+
+        function showReport() {
+            const data = buildClinicalReportData();
+
+            document.getElementById('rep-hits').innerText = data.hits;
+            document.getElementById('rep-falses').innerText = data.falses;
+            document.getElementById('rep-omissions').innerText = data.omissions;
+            document.getElementById('rep-reaction').innerText = `${data.avgReaction} ms`;
+            document.getElementById('rep-percentage').innerText = `${data.accuracy}%`;
+            document.getElementById('rep-total-stimuli').innerText = data.total;
+            document.getElementById('rep-correct-negatives').innerText = data.correctNegatives;
+            document.getElementById('rep-target-category').innerText = data.category;
+            document.getElementById('rep-visual-state').innerText = data.visual;
+
+            // Anillo SVG
+            const circle = document.getElementById('rep-progress-ring');
+            const radius = circle.r.baseVal.value;
+            const circumference = radius * 2 * Math.PI;
+            circle.style.strokeDasharray = `${circumference} ${circumference}`;
+            circle.style.strokeDashoffset = circumference - (data.accuracy / 100) * circumference;
+
+            openModal('modal-report');
+        }
+
+        function generateReportText() {
+            const data = buildClinicalReportData();
+            const dateStr = new Date().toLocaleDateString('es-ES', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            return `==================================================
+      INFORME TERAPÉUTICO DE ATENCIÓN AUDITIVA (OídoAtento)
+==================================================
+Fecha de Evaluación: ${dateStr}
+Categoría Objetivo (Go): ${data.category.toUpperCase()}
+Velocidad de Sesión: Intervalo cada ${data.speed}
+Modalidad Terapéutica: ${data.visual}
+
+DESEMPEÑO COGNITIVO:
+--------------------------------------------------
+Aciertos Correctos (Go):       ${data.hits}
+Omisiones (Fallo en Go):       ${data.omissions}
+Falsas Alertas (Fallo No-Go):  ${data.falses}
+Inhibiciones Correctas:       ${data.correctNegatives}
+Total Estímulos Evaluados:     ${data.total}
+
+MÉTRICAS COGNITIVAS:
+--------------------------------------------------
+Precisión en la Selección:     ${data.accuracy}%
+Tiempo de Reacción Promedio:   ${data.avgReaction} ms
+
+OBSERVACIONES CLÍNICAS:
+--------------------------------------------------
+${data.notes}
+
+==================================================
+Herramienta "OídoAtento" - Rehabilitación de la Afasia y Atención Selectiva
+==================================================`;
+        }
+
+        function copyClinicalReport() {
+            const text = generateReportText();
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast("📋 Reporte Copiado", "El informe clínico fue copiado. Puedes pegarlo en el historial clínico.");
+            } catch (err) {
+                showToast("❌ Error al copiar", "No se pudo copiar automáticamente.");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function downloadClinicalReport() {
+            const text = generateReportText();
+            const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Reporte_OidoAtento_ACV_${new Date().toISOString().slice(0,10)}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("💾 Descargado", "El reporte clínico se descargó como archivo.");
+        }
+
+        // --- CONTROLADORES DE MODALES Y COMPORTAMIENTO UI ---
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(title, desc) {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+
+            toast.className = "fixed bottom-4 right-4 left-4 sm:left-auto bg-slate-800 border-2 border-violet-500 px-4 py-2.5 rounded-xl flex items-center gap-3 shadow-2xl transition-all duration-300 translate-y-0 opacity-100 z-50";
+
+            setTimeout(() => {
+                toast.className = "fixed bottom-4 right-4 left-4 sm:left-auto bg-slate-800 border-2 border-slate-700 px-4 py-2.5 rounded-xl flex items-center gap-3 shadow-2xl transition-all duration-300 translate-y-24 opacity-0 z-50";
+            }, 3500);
+        }
+
+        // --- BINDINGS E INICIALIZADORES ---
+        document.getElementById('btn-open-config').addEventListener('click', () => openModal('modal-config'));
+        document.getElementById('btn-open-report').addEventListener('click', showReport);
+
+        // Controladores de Voz Avanzada
+        document.getElementById('slider-pitch').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            config.voiceSettings.pitch = val;
+            document.getElementById('tone-display').innerText = val.toFixed(1);
+        });
+
+        document.getElementById('slider-rate').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            config.voiceSettings.rate = val;
+            document.getElementById('rate-display').innerText = val.toFixed(1);
+        });
+
+        document.getElementById('slider-target-prob').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            config.targetProbability = val / 100;
+            document.getElementById('prob-display').innerText = `${val}% del tiempo`;
+        });
+
+        document.getElementById('chk-sound-bell').addEventListener('change', (e) => {
+            config.sounds.bell = e.target.checked;
+        });
+
+        // Asegurar inicialización en tabletas y celulares
+        window.onload = function() {
+            setSide('split');
+            setSpeedPreset('medio');
+            
+            // Forzar carga de voces del navegador (algunos navegadores requieren este evento)
+            if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = () => {
+                    // Cargar voces en memoria
+                    window.speechSynthesis.getVoices();
+                };
+            }
+        };
+    </script>
+</body>
+</html>
